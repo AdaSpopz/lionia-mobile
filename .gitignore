@@ -1,0 +1,18 @@
+# Flutter & Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Android / Gradle
+android/.gradle/
+android/local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Secrets & Local Config (NEVER commit)
+.env
+config/lionia_env.json
