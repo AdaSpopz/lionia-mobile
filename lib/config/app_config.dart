@@ -1,9 +1,16 @@
-/// App configuration for Lionia Mobile (Android - Production).
+/// App configuration for Lionia Mobile (Android - Production & Homolog).
 class AppConfig {
   static const String appVersion = '1.0.0';
   static const String githubRepo = 'AdaSpopz/lionia-mobile';
-  static const String updateManifestUrl =
-      'https://raw.githubusercontent.com/$githubRepo/main/updates/prod/version.json';
+
+  // Build environment: 'prod' (default) or 'homolog' via --dart-define=LIONIA_ENV=homolog
+  static const String appEnv = String.fromEnvironment('LIONIA_ENV', defaultValue: 'prod');
+
+  static bool get isHomolog => appEnv.trim().toLowerCase() == 'homolog';
+  static String get envName => isHomolog ? 'homolog' : 'prod';
+
+  static String get updateManifestUrl =>
+      'https://raw.githubusercontent.com/$githubRepo/main/updates/$envName/version.json';
 
   // Passed securely at build time via --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: '');

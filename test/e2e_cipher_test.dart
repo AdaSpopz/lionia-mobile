@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lionia_mobile/config/app_config.dart';
 import 'package:lionia_mobile/security/e2e_cipher.dart';
 import 'package:lionia_mobile/services/updater_service.dart';
 
@@ -25,9 +26,11 @@ void main() {
     );
   });
 
-  test('UpdaterService SemVer comparison', () {
+  test('UpdaterService SemVer comparison and AppConfig env', () {
     expect(UpdaterService.isNewerVersion('1.0.1', '1.0.0'), isTrue);
     expect(UpdaterService.isNewerVersion('1.0.0', '1.0.0'), isFalse);
     expect(UpdaterService.isNewerVersion('0.9.9', '1.0.0'), isFalse);
+    expect(AppConfig.envName, 'prod');
+    expect(AppConfig.updateManifestUrl, endsWith('/updates/prod/version.json'));
   });
 }

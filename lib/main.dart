@@ -108,7 +108,18 @@ class _LioniaHomePageState extends State<LioniaHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('LIONIA', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD4AF37))),
+        title: Row(
+          children: [
+            const Text('LIONIA', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD4AF37))),
+            if (AppConfig.isHomolog) ...[
+              const SizedBox(width: 8),
+              const Chip(
+                label: Text('HOMOLOG', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                backgroundColor: Color(0xFFDC2626),
+              ),
+            ],
+          ],
+        ),
         actions: [
           if (_update != null)
             Padding(

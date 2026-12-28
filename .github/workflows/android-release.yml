@@ -2,7 +2,7 @@ name: Lionia Mobile Android CI & Release
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, homolog ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
@@ -24,17 +24,26 @@ jobs:
         run: flutter pub get
       - name: Run tests
         run: flutter test
-      - name: Build Android APK (on release tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Build Android Prod APK
+        if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, 'homolog')
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          flutter build apk --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          flutter build apk --release --dart-define=LIONIA_ENV=prod --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
           cp build/app/outputs/flutter-apk/app-release.apk lionia-mobile.apk
           sha256sum lionia-mobile.apk
+      - name: Build Android Homolog APK
+        if: github.ref == 'refs/heads/homolog' || (startsWith(github.ref, 'refs/tags/v') && contains(github.ref, 'homolog'))
+        env:
+          SUPABASE_HOMOLOG_URL: ${{ secrets.SUPABASE_HOMOLOG_URL }}
+          SUPABASE_HOMOLOG_ANON_KEY: ${{ secrets.SUPABASE_HOMOLOG_ANON_KEY }}
+        run: |
+          flutter build apk --release --dart-define=LIONIA_ENV=homolog --dart-define=SUPABASE_URL="$SUPABASE_HOMOLOG_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_HOMOLOG_ANON_KEY"
+          cp build/app/outputs/flutter-apk/app-release.apk lionia-mobile-homolog.apk
+          sha256sum lionia-mobile-homolog.apk
       - name: Upload GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: lionia-mobile.apk
+          files: lionia-mobile*.apk
