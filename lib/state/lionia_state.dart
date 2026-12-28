@@ -342,6 +342,9 @@ class LioniaState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  @visibleForTesting
+  int mergeCloudBundleForTest(CloudPullBundle bundle) => _mergeCloudBundle(bundle);
+
   int _mergeCloudBundle(CloudPullBundle bundle) {
     var count = 0;
     if (bundle.settings != null) {
@@ -357,12 +360,29 @@ class LioniaState extends ChangeNotifier {
 
     for (final remote in bundle.tasks) {
       final key = remote.title.trim().toLowerCase();
+      String? matchedId;
       if (existingTaskIds.contains(remote.id)) {
-        taskIdMap[remote.id] = remote.id;
-        continue;
+        matchedId = remote.id;
+      } else if (key.isNotEmpty && existingTaskByTitle.containsKey(key)) {
+        matchedId = existingTaskByTitle[key]!.id;
       }
-      if (key.isNotEmpty && existingTaskByTitle.containsKey(key)) {
-        taskIdMap[remote.id] = existingTaskByTitle[key]!.id;
+      if (matchedId != null) {
+        taskIdMap[remote.id] = matchedId;
+        final localIdx = _tasks.indexWhere((t) => t.id == matchedId);
+        if (localIdx != -1) {
+          final local = _tasks[localIdx];
+          if (remote.lastCompletedAt.isNotEmpty &&
+              remote.lastCompletedAt.compareTo(local.lastCompletedAt) > 0) {
+            _tasks[localIdx] = local.copyWith(
+              streakCount: remote.streakCount,
+              lastCompletedAt: remote.lastCompletedAt,
+              deadlineAt: remote.deadlineAt,
+              scheduledDate: remote.scheduledDate,
+              latePenaltyPending: remote.latePenaltyPending,
+            );
+            count++;
+          }
+        }
         continue;
       }
       _tasks.add(remote);

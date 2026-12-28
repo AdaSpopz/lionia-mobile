@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lionia_mobile/models/models.dart';
+import 'package:lionia_mobile/services/supabase_sync_service.dart';
 import 'package:lionia_mobile/state/lionia_state.dart';
 
 void main() {
@@ -162,5 +163,45 @@ void main() {
     expect(state.pointsBalance, 30);
     state.deductPoints(100);
     expect(state.pointsBalance, 0);
+  });
+
+  test('StoreItem preserves nextResetAt and cloud merge updates newer task streak/rollover', () {
+    const item = StoreItem(
+      id: 's1',
+      name: 'Game Night',
+      costPoints: 50,
+      maxQuantity: 1,
+      remainingQuantity: 0,
+      resetIntervalValue: 7,
+      resetIntervalUnit: 'days',
+      lastResetAt: '2026-12-21T10:00:00',
+      nextResetAt: '2026-12-28T10:00:00',
+    );
+    final restored = StoreItem.fromJson(item.toJson());
+    expect(restored.nextResetAt, '2026-12-28T10:00:00');
+
+    final state = LioniaState();
+    final local = state.createTask(
+      title: 'Meditar',
+      frequency: 'daily',
+      isRecurring: true,
+      points: 10,
+      deadlineAt: '2026-12-27T08:00',
+    );
+    final remoteNewer = local.copyWith(
+      id: 'remote-99',
+      streakCount: 5,
+      lastCompletedAt: '2026-12-28T08:15:00',
+      deadlineAt: '2026-12-29T08:00',
+      scheduledDate: '2026-12-29',
+      latePenaltyPending: false,
+    );
+    state.mergeCloudBundleForTest(CloudPullBundle(tasks: [remoteNewer]));
+
+    expect(state.tasks.length, 1);
+    expect(state.tasks.first.streakCount, 5);
+    expect(state.tasks.first.lastCompletedAt, '2026-12-28T08:15:00');
+    expect(state.tasks.first.deadlineAt, '2026-12-29T08:00');
+    expect(state.tasks.first.scheduledDate, '2026-12-29');
   });
 }

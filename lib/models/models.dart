@@ -448,6 +448,7 @@ class StoreItem {
   final int resetIntervalValue; // 0 = never
   final String resetIntervalUnit; // hours, days, weeks, months
   final String lastResetAt;
+  final String nextResetAt;
 
   const StoreItem({
     required this.id,
@@ -460,6 +461,7 @@ class StoreItem {
     this.resetIntervalValue = 0,
     this.resetIntervalUnit = 'days',
     this.lastResetAt = '',
+    this.nextResetAt = '',
   });
 
   StoreItem copyWith({
@@ -473,6 +475,7 @@ class StoreItem {
     int? resetIntervalValue,
     String? resetIntervalUnit,
     String? lastResetAt,
+    String? nextResetAt,
   }) =>
       StoreItem(
         id: id ?? this.id,
@@ -485,6 +488,7 @@ class StoreItem {
         resetIntervalValue: resetIntervalValue ?? this.resetIntervalValue,
         resetIntervalUnit: resetIntervalUnit ?? this.resetIntervalUnit,
         lastResetAt: lastResetAt ?? this.lastResetAt,
+        nextResetAt: nextResetAt ?? this.nextResetAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -498,6 +502,7 @@ class StoreItem {
         'reset_interval_value': resetIntervalValue,
         'reset_interval_unit': resetIntervalUnit,
         'last_reset_at': lastResetAt,
+        'next_reset_at': nextResetAt,
       };
 
   factory StoreItem.fromJson(Map<String, dynamic> json, {String? overrideId}) => StoreItem(
@@ -511,6 +516,7 @@ class StoreItem {
         resetIntervalValue: (json['reset_interval_value'] as num?)?.toInt() ?? 0,
         resetIntervalUnit: (json['reset_interval_unit'] ?? 'days').toString(),
         lastResetAt: (json['last_reset_at'] ?? '').toString(),
+        nextResetAt: (json['next_reset_at'] ?? '').toString(),
       );
 }
 
