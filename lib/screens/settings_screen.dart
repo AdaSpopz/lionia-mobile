@@ -153,11 +153,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             title: Text(s.tr('update_available', {'ver': info.version})),
-            content: Text('${info.notes}\n\n${info.downloadUrl}'),
+            content: Text(info.notes.isNotEmpty ? info.notes : info.downloadUrl),
             actions: [
-              FilledButton(
+              TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('OK'),
+                child: Text(s.tr('cancel_btn')),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  Navigator.of(ctx).pop();
+                  setState(() => _busy = true);
+                  try {
+                    final path = await UpdaterService.downloadAndVerifyApk(info);
+                    await UpdaterService.installApk(path);
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Update error: $e')),
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => _busy = false);
+                  }
+                },
+                child: Text(s.tr('download_install_btn')),
               ),
             ],
           ),

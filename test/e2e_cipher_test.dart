@@ -55,11 +55,52 @@ void main() {
   });
 
   test('UpdaterService SemVer comparison and AppConfig env', () {
-    expect(UpdaterService.isNewerVersion('1.1.2', '1.1.1'), isTrue);
-    expect(UpdaterService.isNewerVersion('1.1.2', '1.1.2'), isFalse);
-    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.2'), isFalse);
+    expect(UpdaterService.isNewerVersion('1.1.3', '1.1.2'), isTrue);
+    expect(UpdaterService.isNewerVersion('1.1.3', '1.1.3'), isFalse);
+    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.3'), isFalse);
     expect(AppConfig.envName, 'prod');
-    expect(AppConfig.updateManifestUrl, endsWith('/updates/prod/version.json'));
+    expect(
+      AppConfig.updateManifestUrl,
+      'https://github.com/AdaSpopz/lionia-mobile/releases/latest/download/version.json',
+    );
+  });
+
+  test('UpdaterService parseManifest validates HTTPS and SHA-256', () {
+    final validSha = List.filled(64, 'a').join();
+    final ok = UpdaterService.parseManifest(
+      jsonEncode({
+        'version': '2.0.0',
+        'download_url': 'https://github.com/AdaSpopz/lionia-mobile/releases/download/v2.0.0/lionia-mobile.apk',
+        'sha256': validSha,
+        'notes': 'Release 2.0.0',
+      }),
+      currentVersion: '1.1.3',
+    );
+    expect(ok, isNotNull);
+    expect(ok!.version, '2.0.0');
+    expect(ok.sha256, validSha);
+
+    // Reject http://
+    final badUrl = UpdaterService.parseManifest(
+      jsonEncode({
+        'version': '2.0.0',
+        'download_url': 'http://example.com/app.apk',
+        'sha256': validSha,
+      }),
+      currentVersion: '1.1.3',
+    );
+    expect(badUrl, isNull);
+
+    // Reject invalid sha256
+    final badSha = UpdaterService.parseManifest(
+      jsonEncode({
+        'version': '2.0.0',
+        'download_url': 'https://example.com/app.apk',
+        'sha256': '1234',
+      }),
+      currentVersion: '1.1.3',
+    );
+    expect(badSha, isNull);
   });
 
   test('usernameToCloudEmail normalizes and formats deterministic lionia.app email', () async {

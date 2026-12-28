@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lionia_mobile/config/app_config.dart';
 import 'package:lionia_mobile/screens/dashboard_screen.dart';
@@ -6,6 +7,7 @@ import 'package:lionia_mobile/screens/schedule_screen.dart';
 import 'package:lionia_mobile/screens/settings_screen.dart';
 import 'package:lionia_mobile/screens/store_screen.dart';
 import 'package:lionia_mobile/screens/tasks_screen.dart';
+import 'package:lionia_mobile/services/updater_service.dart';
 import 'package:lionia_mobile/state/lionia_state.dart';
 import 'package:lionia_mobile/theme/lionia_theme.dart';
 
@@ -19,6 +21,53 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  UpdateInfo? _update;
+  bool _downloadingUpdate = false;
+  double _downloadProgress = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_checkForUpdatesOnStartup());
+  }
+
+  Future<void> _checkForUpdatesOnStartup() async {
+    try {
+      final info = await UpdaterService.checkUpdate(
+        manifestUrl: AppConfig.updateManifestUrl,
+        currentVersion: AppConfig.appVersion,
+      );
+      if (mounted && info != null) {
+        setState(() => _update = info);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _downloadAndInstallUpdate() async {
+    final info = _update;
+    if (info == null || _downloadingUpdate) return;
+    setState(() {
+      _downloadingUpdate = true;
+      _downloadProgress = 0;
+    });
+    try {
+      final path = await UpdaterService.downloadAndVerifyApk(
+        info,
+        onProgress: (p) {
+          if (mounted) setState(() => _downloadProgress = p);
+        },
+      );
+      await UpdaterService.installApk(path);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Update error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _downloadingUpdate = false);
+    }
+  }
 
   Future<void> _syncNow() async {
     try {
@@ -129,9 +178,63 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _index,
-        children: pages,
+      body: Column(
+        children: [
+          if (_update != null)
+            Material(
+              color: p.blue.withValues(alpha: 0.16),
+              child: InkWell(
+                onTap: _downloadingUpdate ? null : _downloadAndInstallUpdate,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: p.gold.withValues(alpha: 0.6))),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _downloadingUpdate
+                                  ? s.tr('downloading_update')
+                                  : s.tr('update_banner', {'ver': _update!.version}),
+                              style: TextStyle(
+                                color: p.gold,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          if (!_downloadingUpdate)
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () => setState(() => _update = null),
+                            ),
+                        ],
+                      ),
+                      if (_downloadingUpdate) ...[
+                        const SizedBox(height: 6),
+                        LinearProgressIndicator(
+                          value: _downloadProgress > 0 ? _downloadProgress : null,
+                          color: p.gold,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          Expanded(
+            child: IndexedStack(
+              index: _index,
+              children: pages,
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

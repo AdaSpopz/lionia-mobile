@@ -5,6 +5,13 @@ All notable changes to **Lionia Mobile (Android)** will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.3] - 2026-12-28
+
+### Added
+- Automatic background update check on startup in `HomeShell` with prominent update banner.
+- In-app APK download with streaming progress, SHA-256 verification (`UpdaterService.downloadAndVerifyApk`), and Android installer launch (`UpdaterService.installApk` via `open_filex`).
+- Automated `version.json` generation with real APK `sha256` in GitHub Releases CI workflow and `REQUEST_INSTALL_PACKAGES` permission.
+
 ## [1.1.2] - 2026-12-28
 
 ### Added

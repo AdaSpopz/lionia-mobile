@@ -55,6 +55,7 @@ jobs:
               perms = [
                   '<uses-permission android:name="android.permission.INTERNET"/>',
                   '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>',
+                  '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>',
               ]
               for p in perms:
                   if p not in m:
@@ -73,7 +74,16 @@ jobs:
         run: |
           flutter build apk --release --dart-define=LIONIA_ENV=prod --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
           cp build/app/outputs/flutter-apk/app-release.apk lionia-mobile.apk
-          sha256sum lionia-mobile.apk
+          APK_SHA=$(sha256sum lionia-mobile.apk | awk '{print $1}')
+          echo "lionia-mobile.apk sha256: $APK_SHA"
+          cat > version.json <<EOF
+          {
+            "version": "${GITHUB_REF_NAME#v}",
+            "download_url": "https://github.com/AdaSpopz/lionia-mobile/releases/download/${GITHUB_REF_NAME}/lionia-mobile.apk",
+            "sha256": "$APK_SHA",
+            "notes": "Lionia Mobile ${GITHUB_REF_NAME}"
+          }
+          EOF
       - name: Build Android Homolog APK
         if: github.ref == 'refs/heads/homolog' || (startsWith(github.ref, 'refs/tags/v') && contains(github.ref, 'homolog'))
         env:
@@ -87,4 +97,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: lionia-mobile*.apk
+          files: |
+            lionia-mobile*.apk
+            version*.json

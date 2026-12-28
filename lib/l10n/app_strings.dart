@@ -204,6 +204,9 @@ class AppStrings {
     'check_updates_btn': 'Verificar Atualizações',
     'up_to_date': 'Você já está na versão mais recente (v{ver}).',
     'update_available': 'Nova versão disponível: v{ver}',
+    'update_banner': '⬇ Nova versão v{ver} disponível — Baixar e Instalar',
+    'downloading_update': 'Baixando atualização...',
+    'download_install_btn': 'Baixar e Instalar',
     'logout_btn': 'Sair da Conta',
     'version_label': 'Versão {ver} ({env})',
   };
@@ -366,6 +369,9 @@ class AppStrings {
     'check_updates_btn': 'Check for Updates',
     'up_to_date': 'You are on the latest version (v{ver}).',
     'update_available': 'New version available: v{ver}',
+    'update_banner': '⬇ New version v{ver} available — Download & Install',
+    'downloading_update': 'Downloading update...',
+    'download_install_btn': 'Download & Install',
     'logout_btn': 'Log Out',
     'version_label': 'Version {ver} ({env})',
   };
