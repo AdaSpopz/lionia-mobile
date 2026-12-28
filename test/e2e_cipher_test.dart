@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lionia_mobile/config/app_config.dart';
 import 'package:lionia_mobile/security/e2e_cipher.dart';
+import 'package:lionia_mobile/services/supabase_sync_service.dart';
 import 'package:lionia_mobile/services/updater_service.dart';
 
 void main() {
@@ -50,10 +51,17 @@ void main() {
   });
 
   test('UpdaterService SemVer comparison and AppConfig env', () {
-    expect(UpdaterService.isNewerVersion('1.1.0', '1.0.0'), isTrue);
-    expect(UpdaterService.isNewerVersion('1.1.0', '1.1.0'), isFalse);
-    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.0'), isFalse);
+    expect(UpdaterService.isNewerVersion('1.1.1', '1.1.0'), isTrue);
+    expect(UpdaterService.isNewerVersion('1.1.1', '1.1.1'), isFalse);
+    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.1'), isFalse);
     expect(AppConfig.envName, 'prod');
     expect(AppConfig.updateManifestUrl, endsWith('/updates/prod/version.json'));
+  });
+
+  test('usernameToCloudEmail normalizes and formats deterministic lionia.app email', () async {
+    final e1 = await SupabaseSyncService.usernameToCloudEmail('Gustavo');
+    final e2 = await SupabaseSyncService.usernameToCloudEmail('  gustavo  ');
+    expect(e1, equals(e2));
+    expect(e1, matches(RegExp(r'^lionia\.[0-9a-f]{24}@lionia\.app$')));
   });
 }

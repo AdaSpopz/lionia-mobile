@@ -316,14 +316,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Text(s.tr('cloud_section'), style: TextStyle(fontWeight: FontWeight.w700, color: p.gold)),
                   const SizedBox(height: 8),
-                  if (widget.state.session != null)
-                    Text(widget.state.session!.email, style: TextStyle(color: p.textSecondary, fontSize: 12)),
+                  if (widget.state.savedUsername.isNotEmpty || widget.state.displayName.isNotEmpty)
+                    Text(
+                      '@${widget.state.savedUsername.isNotEmpty ? widget.state.savedUsername : widget.state.displayName}',
+                      style: TextStyle(color: p.textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _busy ? null : () => widget.state.syncNow(),
+                          onPressed: _busy
+                              ? null
+                              : () async {
+                                  String? pass;
+                                  if (!widget.state.hasCipher) {
+                                    pass = await _askPasswordDialog(s.tr('password'));
+                                    if (pass == null || pass.length < 4) return;
+                                  }
+                                  try {
+                                    await widget.state.syncNow(password: pass);
+                                    if (context.mounted && widget.state.lastSyncMessage != null) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(widget.state.lastSyncMessage!)),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Sync error: $e')),
+                                      );
+                                    }
+                                  }
+                                },
                           icon: const Icon(Icons.sync),
                           label: Text(s.tr('sync_now')),
                         ),

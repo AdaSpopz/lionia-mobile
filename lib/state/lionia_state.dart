@@ -29,7 +29,8 @@ class ScheduleEntry {
 
 class LioniaState extends ChangeNotifier {
   static const String _prefsStateKey = 'lionia_local_state_v1';
-  static const String _prefsEmailKey = 'lionia_saved_email';
+  static const String _prefsUsernameKey = 'lionia_saved_username';
+  static const String _prefsDisplayNameKey = 'lionia_saved_display_name';
   static const String _prefsRememberKey = 'lionia_remember_me';
 
   AppSettings _settings = const AppSettings();
@@ -45,7 +46,8 @@ class LioniaState extends ChangeNotifier {
 
   CloudSession? _session;
   E2ECipher? _cipher;
-  String _savedEmail = '';
+  String _savedUsername = '';
+  String _displayName = '';
   bool _rememberMe = true;
   bool _syncing = false;
   String? _lastSyncMessage;
@@ -64,7 +66,9 @@ class LioniaState extends ChangeNotifier {
 
   CloudSession? get session => _session;
   bool get isLoggedIn => _session != null;
-  String get savedEmail => _savedEmail;
+  bool get hasCipher => _cipher != null;
+  String get savedUsername => _savedUsername;
+  String get displayName => _displayName;
   bool get rememberMe => _rememberMe;
   bool get syncing => _syncing;
   String? get lastSyncMessage => _lastSyncMessage;
@@ -79,7 +83,8 @@ class LioniaState extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _rememberMe = prefs.getBool(_prefsRememberKey) ?? true;
-      _savedEmail = prefs.getString(_prefsEmailKey) ?? '';
+      _savedUsername = prefs.getString(_prefsUsernameKey) ?? '';
+      _displayName = prefs.getString(_prefsDisplayNameKey) ?? '';
       final raw = prefs.getString(_prefsStateKey);
       if (raw != null && raw.isNotEmpty) {
         final map = jsonDecode(raw) as Map<String, dynamic>;
@@ -166,8 +171,9 @@ class LioniaState extends ChangeNotifier {
   // ---- Auth & Cloud Sync ----
 
   Future<void> signInAndSync({
-    required String email,
+    required String username,
     required String password,
+    String displayName = '',
     bool register = false,
     bool rememberMe = true,
   }) async {
@@ -179,23 +185,30 @@ class LioniaState extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final cleanUser = username.trim();
       final svc = SupabaseSyncService(
         supabaseUrl: AppConfig.supabaseUrl,
         anonKey: AppConfig.supabaseAnonKey,
       );
       final session = register
-          ? await svc.signUp(email, password)
-          : await svc.signIn(email, password);
+          ? await svc.signUpWithUsername(cleanUser, password)
+          : await svc.signInWithUsername(cleanUser, password);
       final cipher = await svc.getOrCreateCipher(session, password);
 
       _session = session;
       _cipher = cipher;
       _rememberMe = rememberMe;
-      _savedEmail = rememberMe ? email.trim() : '';
+      _savedUsername = rememberMe ? cleanUser : '';
+      if (displayName.trim().isNotEmpty) {
+        _displayName = displayName.trim();
+      } else if (_displayName.isEmpty) {
+        _displayName = cleanUser;
+      }
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefsRememberKey, rememberMe);
-      await prefs.setString(_prefsEmailKey, _savedEmail);
+      await prefs.setString(_prefsUsernameKey, _savedUsername);
+      await prefs.setString(_prefsDisplayNameKey, _displayName);
 
       final bundle = await svc.pullAll(session, cipher);
       final mergedCount = _mergeCloudBundle(bundle);
@@ -226,8 +239,8 @@ class LioniaState extends ChangeNotifier {
     }
   }
 
-  Future<void> syncNow() async {
-    if (_session == null || _cipher == null || !AppConfig.isCloudConfigured) {
+  Future<void> syncNow({String? password}) async {
+    if (_session == null || !AppConfig.isCloudConfigured) {
       throw StateError(strings.tr('cloud_not_configured'));
     }
     _syncing = true;
@@ -237,6 +250,12 @@ class LioniaState extends ChangeNotifier {
         supabaseUrl: AppConfig.supabaseUrl,
         anonKey: AppConfig.supabaseAnonKey,
       );
+      if (_cipher == null) {
+        if (password == null || password.length < 4) {
+          throw StateError(strings.tr('sync_password_required'));
+        }
+        _cipher = await svc.getOrCreateCipher(_session!, password);
+      }
       final bundle = await svc.pullAll(_session!, _cipher!);
       final pulled = _mergeCloudBundle(bundle);
       final pushed = await svc.pushAll(

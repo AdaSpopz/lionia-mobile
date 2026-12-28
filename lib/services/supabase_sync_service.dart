@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'package:cryptography/cryptography.dart';
 import 'package:http/http.dart' as http;
 import 'package:lionia_mobile/models/models.dart';
 import 'package:lionia_mobile/security/e2e_cipher.dart';
@@ -64,6 +65,23 @@ class SupabaseSyncService {
   }
 
   String get _baseUrl => supabaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+
+  static Future<String> usernameToCloudEmail(String username) async {
+    final normalized = username.trim().toLowerCase();
+    final hash = await Sha256().hash(utf8.encode(normalized));
+    final hex = hash.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return 'lionia.${hex.substring(0, 24)}@lionia.app';
+  }
+
+  Future<CloudSession> signInWithUsername(String username, String password) async {
+    final cloudEmail = await usernameToCloudEmail(username);
+    return signIn(cloudEmail, password);
+  }
+
+  Future<CloudSession> signUpWithUsername(String username, String password) async {
+    final cloudEmail = await usernameToCloudEmail(username);
+    return signUp(cloudEmail, password);
+  }
 
   Map<String, String> _headers([String? accessToken]) => {
         'apikey': anonKey,

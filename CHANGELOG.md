@@ -5,6 +5,12 @@ All notable changes to **Lionia Mobile (Android)** will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.1] - 2026-12-28
+
+### Changed
+- Unified Login & Create Account with Lionia Desktop (`Usuário` + `Senha` + `Nome de exibição`, deterministic `lionia.<sha256_24>@lionia.app` cloud mapping, single password for Auth and E2E encryption).
+- Updated Settings to display `@username` and prompt for account password on sync if session cipher is not in memory.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added
