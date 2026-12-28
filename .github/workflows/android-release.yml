@@ -95,7 +95,7 @@ jobs:
                   "}\n\n"
               )
               if "keystorePropertiesFile" not in txt:
-                  txt = header + txt
+                  txt = txt.replace("android {", header + "android {", 1)
               signing_block = (
                   "    signingConfigs {\n"
                   "        release {\n"
