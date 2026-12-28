@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lionia_mobile/config/app_config.dart';
 import 'package:lionia_mobile/security/e2e_cipher.dart';
@@ -26,10 +27,32 @@ void main() {
     );
   });
 
+  test('BackupCipher LIONIA_BK1 roundtrip and wrong password rejection', () async {
+    final payload = Uint8List.fromList(utf8.encode('{"version":1,"tasks":[]}'));
+    final blob = await BackupCipher.encryptBackupBytes(
+      payload,
+      'BackupPass123',
+      iterations: 100000,
+    );
+    expect(utf8.decode(blob.sublist(0, 10)), 'LIONIA_BK1');
+
+    final decrypted = await BackupCipher.decryptBackupBytes(
+      blob,
+      'BackupPass123',
+      iterations: 100000,
+    );
+    expect(utf8.decode(decrypted), '{"version":1,"tasks":[]}');
+
+    expect(
+      () => BackupCipher.decryptBackupBytes(blob, 'WrongPass', iterations: 100000),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('UpdaterService SemVer comparison and AppConfig env', () {
-    expect(UpdaterService.isNewerVersion('1.0.1', '1.0.0'), isTrue);
-    expect(UpdaterService.isNewerVersion('1.0.0', '1.0.0'), isFalse);
-    expect(UpdaterService.isNewerVersion('0.9.9', '1.0.0'), isFalse);
+    expect(UpdaterService.isNewerVersion('1.1.0', '1.0.0'), isTrue);
+    expect(UpdaterService.isNewerVersion('1.1.0', '1.1.0'), isFalse);
+    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.0'), isFalse);
     expect(AppConfig.envName, 'prod');
     expect(AppConfig.updateManifestUrl, endsWith('/updates/prod/version.json'));
   });

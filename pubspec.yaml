@@ -1,7 +1,7 @@
 name: lionia_mobile
 description: Lionia Mobile (Android) with E2E encrypted Supabase sync and online updates.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -11,6 +11,9 @@ dependencies:
     sdk: flutter
   http: ^1.2.2
   cryptography: ^2.7.0
+  shared_preferences: ^2.3.3
+  flutter_local_notifications: ^18.0.1
+  file_picker: ^8.1.4
 
 dev_dependencies:
   flutter_test:

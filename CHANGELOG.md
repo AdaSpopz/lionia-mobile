@@ -5,6 +5,18 @@ All notable changes to **Lionia Mobile (Android)** will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+- Full Login & Create Account flow with Supabase Auth, Remember Me, and automatic cloud E2E fetch on login.
+- Bidirectional E2E encrypted cloud sync (`task`, `subtask`, `store_item`, `focus_session`, `settings`, `completion`, `expiration`, `purchase`).
+- Full Tasks feature parity: Active/Completed/Expired/Subtasks tabs, search bar, frequency & category filters, specific weekdays (`Mon`..`Sun`), streaks (`🔥`), mandatory subtasks enforcement, and Task Editor with General/Penalties/Subtasks tabs.
+- Dashboard with KPIs (Active, Completed, Expired, Completion Rate, Points Balance, Earned, Penalized, Spent, Focus Time & Sessions) and Frequency/Category breakdowns.
+- Focus / Pomodoro timer with Focus/Short Break/Long Break modes, persisted custom minutes & points, task linker, Auto-cycle, haptic/sound alert, Stop Early (no points), and Compact/Fullscreen mode.
+- Schedule / Agenda with clean monthly calendar grid and per-day historical task status.
+- Store with custom rewards, limited quantity, timed reset, and collapsible redemption history.
+- Settings with PT-BR/ENG language, Dark/Light (Black/Gold/Blue & White/Gold/Blue) themes, Android local notifications (`flutter_local_notifications`), manual deduct points, portable encrypted `.lionia-backup` (`LIONIA_BK1`) export/import, Cloud Sync, Update Checker, and Logout.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added

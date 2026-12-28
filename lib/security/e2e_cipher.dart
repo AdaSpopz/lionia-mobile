@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 /// Client-side E2E encryption compatible 1:1 with Lionia Desktop (`enc2$` + PBKDF2-HMAC-SHA256 + AES-256-GCM AAD).
@@ -70,5 +71,92 @@ class E2ECipher {
       aad: utf8.encode(context),
     );
     return utf8.decode(plainBytes);
+  }
+}
+
+/// Portable encrypted `.lionia-backup` format (`LIONIA_BK1`), compatible 1:1 with Lionia Desktop.
+class BackupCipher {
+  static final List<int> magicBytes = utf8.encode('LIONIA_BK1');
+  static const int saltBytes = 16;
+  static const int nonceBytes = 12;
+  static const int macBytes = 16;
+  static const int pbkdf2Iterations = 600000;
+
+  static Future<Uint8List> encryptBackupBytes(
+    Uint8List payload,
+    String password, {
+    int iterations = pbkdf2Iterations,
+  }) async {
+    if (password.length < 4) {
+      throw ArgumentError('Backup password must be at least 4 characters.');
+    }
+    final rng = Random.secure();
+    final salt = List<int>.generate(saltBytes, (_) => rng.nextInt(256));
+    final nonce = List<int>.generate(nonceBytes, (_) => rng.nextInt(256));
+    final pbkdf2 = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: iterations < 100000 ? 100000 : iterations,
+      bits: 256,
+    );
+    final key = await pbkdf2.deriveKeyFromPassword(password: password, nonce: salt);
+    final aesGcm = AesGcm.with256bits();
+    final box = await aesGcm.encrypt(
+      payload,
+      secretKey: key,
+      nonce: nonce,
+      aad: magicBytes,
+    );
+    return Uint8List.fromList([
+      ...magicBytes,
+      ...salt,
+      ...box.nonce,
+      ...box.cipherText,
+      ...box.mac.bytes,
+    ]);
+  }
+
+  static Future<Uint8List> decryptBackupBytes(
+    Uint8List blob,
+    String password, {
+    int iterations = pbkdf2Iterations,
+  }) async {
+    final minLen = magicBytes.length + saltBytes + nonceBytes + macBytes;
+    if (blob.length < minLen) {
+      throw const FormatException('Invalid backup file format.');
+    }
+    for (var i = 0; i < magicBytes.length; i++) {
+      if (blob[i] != magicBytes[i]) {
+        throw const FormatException('Invalid backup file format.');
+      }
+    }
+    if (password.isEmpty) {
+      throw ArgumentError('Backup password is required.');
+    }
+    var offset = magicBytes.length;
+    final salt = blob.sublist(offset, offset + saltBytes);
+    offset += saltBytes;
+    final nonce = blob.sublist(offset, offset + nonceBytes);
+    offset += nonceBytes;
+    final cipherWithMac = blob.sublist(offset);
+    final cipherText = cipherWithMac.sublist(0, cipherWithMac.length - macBytes);
+    final mac = Mac(cipherWithMac.sublist(cipherWithMac.length - macBytes));
+
+    final pbkdf2 = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: iterations < 100000 ? 100000 : iterations,
+      bits: 256,
+    );
+    final key = await pbkdf2.deriveKeyFromPassword(password: password, nonce: salt);
+    final aesGcm = AesGcm.with256bits();
+    try {
+      final plain = await aesGcm.decrypt(
+        SecretBox(cipherText, nonce: nonce, mac: mac),
+        secretKey: key,
+        aad: magicBytes,
+      );
+      return Uint8List.fromList(plain);
+    } catch (_) {
+      throw const FormatException('Incorrect backup password or corrupted backup.');
+    }
   }
 }

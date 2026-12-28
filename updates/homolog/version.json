@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "download_url": "https://github.com/AdaSpopz/lionia-mobile/releases/latest/download/lionia-mobile-homolog.apk",
   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "notes": "Versão inicial Android (homologação)."
+  "notes": "Lionia Mobile v1.1.0 (Homologação): Paridade completa com Lionia Desktop."
 }

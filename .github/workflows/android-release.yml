@@ -24,10 +24,47 @@ jobs:
           channel: 'stable'
       - name: Create Android platform files if missing
         run: flutter create --platforms=android --project-name lionia_mobile .
+      - name: Configure Android permissions and desugaring
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          gradle_path = Path("android/app/build.gradle")
+          if gradle_path.exists():
+              txt = gradle_path.read_text(encoding="utf-8")
+              if "coreLibraryDesugaringEnabled" not in txt:
+                  txt = txt.replace(
+                      "compileOptions {",
+                      "compileOptions {\n        coreLibraryDesugaringEnabled true",
+                      1,
+                  )
+              if "desugar_jdk_libs" not in txt:
+                  if "dependencies {" in txt:
+                      txt = txt.replace(
+                          "dependencies {",
+                          "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'",
+                          1,
+                      )
+                  else:
+                      txt += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n"
+              gradle_path.write_text(txt, encoding="utf-8")
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest_path.exists():
+              m = manifest_path.read_text(encoding="utf-8")
+              perms = [
+                  '<uses-permission android:name="android.permission.INTERNET"/>',
+                  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>',
+              ]
+              for p in perms:
+                  if p not in m:
+                      m = m.replace("<application", f"    {p}\n    <application", 1)
+              manifest_path.write_text(m, encoding="utf-8")
+          EOF
       - name: Install dependencies
         run: flutter pub get
       - name: Run tests
-        run: flutter test test/e2e_cipher_test.dart
+        run: flutter test
       - name: Build Android Prod APK
         if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, 'homolog')
         env:
