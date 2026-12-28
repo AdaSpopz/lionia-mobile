@@ -1,6 +1,6 @@
 /// App configuration for Lionia Mobile (Android - Production & Homolog).
 class AppConfig {
-  static const String appVersion = '1.1.4';
+  static const String appVersion = '1.1.5';
   static const String githubRepo = 'AdaSpopz/lionia-mobile';
 
   // Build environment: 'prod' (default) or 'homolog' via --dart-define=LIONIA_ENV=homolog

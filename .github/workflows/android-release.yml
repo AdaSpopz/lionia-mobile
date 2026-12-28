@@ -62,6 +62,60 @@ jobs:
                       m = m.replace("<application", f"    {p}\n    <application", 1)
               manifest_path.write_text(m, encoding="utf-8")
           EOF
+      - name: Configure Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/lionia-release.p12
+            python3 - <<'EOF'
+          import os
+          import re
+          from pathlib import Path
+
+          props = "\n".join([
+              f"storePassword={os.environ['ANDROID_KEYSTORE_PASS']}",
+              f"keyPassword={os.environ['ANDROID_KEY_PASS']}",
+              f"keyAlias={os.environ['ANDROID_KEY_ALIAS']}",
+              "storeFile=lionia-release.p12",
+          ]) + "\n"
+          Path("android/key.properties").write_text(props, encoding="utf-8")
+
+          gradle_path = Path("android/app/build.gradle")
+          if gradle_path.exists():
+              txt = gradle_path.read_text(encoding="utf-8")
+              header = (
+                  "def keystoreProperties = new Properties()\n"
+                  "def keystorePropertiesFile = rootProject.file('key.properties')\n"
+                  "if (keystorePropertiesFile.exists()) {\n"
+                  "    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n"
+                  "}\n\n"
+              )
+              if "keystorePropertiesFile" not in txt:
+                  txt = header + txt
+              signing_block = (
+                  "    signingConfigs {\n"
+                  "        release {\n"
+                  "            keyAlias keystoreProperties['keyAlias']\n"
+                  "            keyPassword keystoreProperties['keyPassword']\n"
+                  "            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null\n"
+                  "            storePassword keystoreProperties['storePassword']\n"
+                  "        }\n"
+                  "    }\n\n    buildTypes {"
+              )
+              if "signingConfigs {" not in txt:
+                  txt = txt.replace("    buildTypes {", signing_block, 1)
+              txt = re.sub(
+                  r"signingConfig\s*=?\s*signingConfigs\.debug",
+                  "signingConfig signingConfigs.release",
+                  txt,
+              )
+              gradle_path.write_text(txt, encoding="utf-8")
+          EOF
+          fi
       - name: Install dependencies
         run: flutter pub get
       - name: Run tests

@@ -5,6 +5,11 @@ All notable changes to **Lionia Mobile (Android)** will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.5] - 2026-12-28
+
+### Changed
+- Configured persistent PKCS12 release APK signing in `.github/workflows/android-release.yml` using GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASS`) for seamless in-app Android updates.
+
 ## [1.1.4] - 2026-12-28
 
 ### Fixed
