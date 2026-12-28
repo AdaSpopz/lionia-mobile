@@ -181,7 +181,7 @@ class LioniaState extends ChangeNotifier {
       await svc.pushAll(
         session: _session!,
         cipher: _cipher!,
-        settings: _settings,
+        settings: _settings.copyWith(pointsBalance: _pointsBalance),
         tasks: _tasks,
         subtasks: _subtasks,
         storeItems: _storeItems,
@@ -250,7 +250,7 @@ class LioniaState extends ChangeNotifier {
       final pushedCount = await svc.pushAll(
         session: session,
         cipher: cipher,
-        settings: _settings,
+        settings: _settings.copyWith(pointsBalance: _pointsBalance),
         tasks: _tasks,
         subtasks: _subtasks,
         storeItems: _storeItems,
@@ -293,7 +293,7 @@ class LioniaState extends ChangeNotifier {
       final pushed = await svc.pushAll(
         session: _session!,
         cipher: _cipher!,
-        settings: _settings,
+        settings: _settings.copyWith(pointsBalance: _pointsBalance),
         tasks: _tasks,
         subtasks: _subtasks,
         storeItems: _storeItems,
@@ -438,7 +438,11 @@ class LioniaState extends ChangeNotifier {
       }
     }
 
-    _recomputeBalanceFromLedger();
+    if (bundle.settings?.pointsBalance != null) {
+      _pointsBalance = max(0, bundle.settings!.pointsBalance!);
+    } else {
+      _recomputeBalanceFromLedger();
+    }
     return count;
   }
 

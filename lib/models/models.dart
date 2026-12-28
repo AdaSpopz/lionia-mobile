@@ -17,6 +17,7 @@ class AppSettings {
   final int shortBreakMinutes;
   final int longBreakMinutes;
   final int focusPoints;
+  final int? pointsBalance;
 
   const AppSettings({
     this.language = 'pt_BR',
@@ -27,6 +28,7 @@ class AppSettings {
     this.shortBreakMinutes = 5,
     this.longBreakMinutes = 15,
     this.focusPoints = 5,
+    this.pointsBalance,
   });
 
   AppSettings copyWith({
@@ -38,6 +40,7 @@ class AppSettings {
     int? shortBreakMinutes,
     int? longBreakMinutes,
     int? focusPoints,
+    int? pointsBalance,
   }) =>
       AppSettings(
         language: language ?? this.language,
@@ -48,6 +51,7 @@ class AppSettings {
         shortBreakMinutes: shortBreakMinutes ?? this.shortBreakMinutes,
         longBreakMinutes: longBreakMinutes ?? this.longBreakMinutes,
         focusPoints: focusPoints ?? this.focusPoints,
+        pointsBalance: pointsBalance ?? this.pointsBalance,
       );
 
   Map<String, dynamic> toJson() => {
@@ -59,6 +63,7 @@ class AppSettings {
         'short_break_minutes': shortBreakMinutes,
         'long_break_minutes': longBreakMinutes,
         'focus_points': focusPoints,
+        if (pointsBalance != null) 'points_balance': pointsBalance,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -70,6 +75,7 @@ class AppSettings {
         shortBreakMinutes: ((json['short_break_minutes'] as num?)?.toInt() ?? 5).clamp(1, 60),
         longBreakMinutes: ((json['long_break_minutes'] as num?)?.toInt() ?? 15).clamp(1, 90),
         focusPoints: ((json['focus_points'] as num?)?.toInt() ?? 5).clamp(0, 500),
+        pointsBalance: (json['points_balance'] as num?)?.toInt(),
       );
 }
 

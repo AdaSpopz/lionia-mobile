@@ -145,4 +145,22 @@ void main() {
     expect(state.completions.length, 1);
     expect(state.expirations.length, 1);
   });
+
+  test('AppSettings roundtrips pointsBalance and deductPoints updates balance', () {
+    const cfg = AppSettings(
+      language: 'pt_BR',
+      theme: 'dark',
+      pointsBalance: 123,
+    );
+    final restored = AppSettings.fromJson(cfg.toJson());
+    expect(restored.pointsBalance, 123);
+
+    final state = LioniaState();
+    state.completeFocusSession(durationMinutes: 25, pointsAwarded: 50);
+    expect(state.pointsBalance, 50);
+    state.deductPoints(20);
+    expect(state.pointsBalance, 30);
+    state.deductPoints(100);
+    expect(state.pointsBalance, 0);
+  });
 }
