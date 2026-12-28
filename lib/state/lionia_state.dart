@@ -60,6 +60,9 @@ class LioniaState extends ChangeNotifier {
   AppStrings get strings => AppStrings(_settings.language);
   int get pointsBalance => _pointsBalance;
   List<TaskItem> get tasks => List.unmodifiable(_tasks);
+  List<TaskItem> get activeTasks => _tasks
+      .where((t) => !isTaskCompletedCurrentPeriod(t) && !isTaskExpiredCurrentPeriod(t))
+      .toList();
   List<SubtaskItem> get subtasks => List.unmodifiable(_subtasks);
   List<TaskCompletionRecord> get completions => List.unmodifiable(_completions);
   List<TaskExpirationRecord> get expirations => List.unmodifiable(_expirations);
@@ -392,19 +395,27 @@ class LioniaState extends ChangeNotifier {
     }
 
     final existingCompIds = {for (final c in _completions) c.id};
+    final existingCompKeys = {for (final c in _completions) '${c.taskId}:${c.periodKey}'};
     for (final c in bundle.completions) {
-      if (!existingCompIds.contains(c.id)) {
-        _completions.add(c);
+      final mappedTid = taskIdMap[c.taskId] ?? c.taskId;
+      final periodKey = '$mappedTid:${c.periodKey}';
+      if (!existingCompIds.contains(c.id) && !existingCompKeys.contains(periodKey)) {
+        _completions.add(c.copyWith(taskId: mappedTid));
         existingCompIds.add(c.id);
+        existingCompKeys.add(periodKey);
         count++;
       }
     }
 
     final existingExpIds = {for (final e in _expirations) e.id};
+    final existingExpKeys = {for (final e in _expirations) '${e.taskId}:${e.periodKey}'};
     for (final e in bundle.expirations) {
-      if (!existingExpIds.contains(e.id)) {
-        _expirations.add(e);
+      final mappedTid = taskIdMap[e.taskId] ?? e.taskId;
+      final periodKey = '$mappedTid:${e.periodKey}';
+      if (!existingExpIds.contains(e.id) && !existingExpKeys.contains(periodKey)) {
+        _expirations.add(e.copyWith(taskId: mappedTid));
         existingExpIds.add(e.id);
+        existingExpKeys.add(periodKey);
         count++;
       }
     }
@@ -556,6 +567,17 @@ class LioniaState extends ChangeNotifier {
   bool isTaskExpiredCurrentPeriod(TaskItem task, {DateTime? nowOverride}) {
     final now = nowOverride ?? DateTime.now();
     final dl = parseIsoDateTime(task.deadlineAt);
+    if (!task.isRecurring) {
+      if (_expirations.any((e) => e.taskId == task.id)) return true;
+      if (dl == null) return false;
+      final key = taskPeriodKey(task.frequency, task.weekdays, dl);
+      return now.isAfter(dl) &&
+          !_completions.any((c) => c.taskId == task.id && c.periodKey == key);
+    }
+    final nowKey = taskPeriodKey(task.frequency, task.weekdays, now);
+    if (_expirations.any((e) => e.taskId == task.id && e.periodKey == nowKey)) {
+      return true;
+    }
     if (dl == null) return false;
     final key = taskPeriodKey(task.frequency, task.weekdays, dl);
     return now.isAfter(dl) &&
@@ -1031,7 +1053,7 @@ class LioniaState extends ChangeNotifier {
     }
 
     return DashboardStats(
-      totalActiveTasks: _tasks.length,
+      totalActiveTasks: activeTasks.length,
       completedCount: compCount,
       expiredCount: expCount,
       completionRate: rate,

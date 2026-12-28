@@ -125,4 +125,24 @@ void main() {
     await state.logout();
     expect(state.isLoggedIn, isFalse);
   });
+
+  test('Completed and expired non-recurring tasks are excluded from activeTasks', () {
+    final state = LioniaState();
+    final active = state.createTask(title: 'Still active', points: 10);
+    final completed = state.createTask(title: 'Done today', points: 15);
+    final expired = state.createTask(
+      title: 'Overdue one-off',
+      points: 20,
+      isRecurring: false,
+      deadlineAt: '2020-01-01T10:00',
+    );
+
+    state.setTaskCompleted(completed.id, true);
+    state.processExpirations();
+
+    expect(state.activeTasks.map((t) => t.id).toList(), [active.id]);
+    expect(state.tasks.length, 3);
+    expect(state.completions.length, 1);
+    expect(state.expirations.length, 1);
+  });
 }

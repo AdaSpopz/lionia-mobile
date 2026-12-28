@@ -96,7 +96,8 @@ class _TasksScreenState extends State<TasksScreen> with SingleTickerProviderStat
     }.toList();
 
     final q = _search.trim().toLowerCase();
-    final filteredTasks = widget.state.tasks.where((t) {
+    final activeList = widget.state.activeTasks;
+    final filteredTasks = activeList.where((t) {
       if (_freqFilter != 'all' && t.frequency != _freqFilter) return false;
       if (_catFilter.isNotEmpty && t.category != _catFilter) return false;
       if (q.isNotEmpty &&
@@ -132,7 +133,7 @@ class _TasksScreenState extends State<TasksScreen> with SingleTickerProviderStat
           labelColor: p.gold,
           unselectedLabelColor: p.textSecondary,
           tabs: [
-            Tab(text: '${s.tr('tab_active')} (${widget.state.tasks.length})'),
+            Tab(text: '${s.tr('tab_active')} (${activeList.length})'),
             Tab(text: '${s.tr('tab_completed')} (${widget.state.completions.length})'),
             Tab(text: '${s.tr('tab_expired')} (${widget.state.expirations.length})'),
             Tab(text: '${s.tr('tab_subtasks')} (${widget.state.subtasks.length})'),

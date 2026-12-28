@@ -321,6 +321,20 @@ class TaskCompletionRecord {
     required this.completedAt,
   });
 
+  TaskCompletionRecord copyWith({String? taskId}) => TaskCompletionRecord(
+        id: id,
+        taskId: taskId ?? this.taskId,
+        taskTitle: taskTitle,
+        taskIcon: taskIcon,
+        taskPriority: taskPriority,
+        taskFrequency: taskFrequency,
+        isRecurring: isRecurring,
+        periodKey: periodKey,
+        pointsAwarded: pointsAwarded,
+        penaltyApplied: penaltyApplied,
+        completedAt: completedAt,
+      );
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'task_id': taskId,
@@ -375,6 +389,19 @@ class TaskExpirationRecord {
     required this.pointsDeducted,
     required this.appliedAt,
   });
+
+  TaskExpirationRecord copyWith({String? taskId}) => TaskExpirationRecord(
+        id: id,
+        taskId: taskId ?? this.taskId,
+        taskTitle: taskTitle,
+        taskIcon: taskIcon,
+        taskPriority: taskPriority,
+        taskFrequency: taskFrequency,
+        deadlineAt: deadlineAt,
+        periodKey: periodKey,
+        pointsDeducted: pointsDeducted,
+        appliedAt: appliedAt,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
