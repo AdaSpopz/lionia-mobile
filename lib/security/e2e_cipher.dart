@@ -35,6 +35,19 @@ class E2ECipher {
     return E2ECipher._(key);
   }
 
+  static Future<E2ECipher> fromRawKeyBase64(String keyB64) async {
+    final raw = base64Url.decode(base64Url.normalize(keyB64));
+    if (raw.length != 32) {
+      throw ArgumentError('Invalid raw key length.');
+    }
+    return E2ECipher._(SecretKey(raw));
+  }
+
+  Future<String> exportKeyBase64() async {
+    final bytes = await _secretKey.extractBytes();
+    return base64Url.encode(bytes);
+  }
+
   Future<String> encrypt(String plaintext, {required String context}) async {
     final rng = Random.secure();
     final nonce = List<int>.generate(nonceBytes, (_) => rng.nextInt(256));

@@ -5,6 +5,12 @@ All notable changes to **Lionia Mobile (Android)** will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.2] - 2026-12-28
+
+### Added
+- Automatic cloud sync on app startup (`LioniaState.init`) when "Remember my login" is active, restoring session + derived E2E cipher without storing plaintext passwords.
+- `WidgetsBindingObserver` lifecycle sync in `LioniaMobileApp`: throttled pull+push on `resumed` (15s cooldown) and immediate background push on `paused` / `detached`.
+
 ## [1.1.1] - 2026-12-28
 
 ### Changed

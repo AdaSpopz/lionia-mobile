@@ -32,6 +32,8 @@ class LioniaState extends ChangeNotifier {
   static const String _prefsUsernameKey = 'lionia_saved_username';
   static const String _prefsDisplayNameKey = 'lionia_saved_display_name';
   static const String _prefsRememberKey = 'lionia_remember_me';
+  static const String _prefsSessionKey = 'lionia_cloud_session_v1';
+  static const String _prefsCipherKey = 'lionia_cloud_cipher_v1';
 
   AppSettings _settings = const AppSettings();
   int _pointsBalance = 0;
@@ -51,6 +53,7 @@ class LioniaState extends ChangeNotifier {
   bool _rememberMe = true;
   bool _syncing = false;
   String? _lastSyncMessage;
+  DateTime? _lastAutoSyncAt;
   Timer? _pushDebounce;
 
   AppSettings get settings => _settings;
@@ -79,6 +82,13 @@ class LioniaState extends ChangeNotifier {
     return '$now-$rand';
   }
 
+  Future<void> init() async {
+    await loadLocal();
+    if (isLoggedIn && hasCipher && AppConfig.isCloudConfigured) {
+      unawaited(syncOnResume(force: true));
+    }
+  }
+
   Future<void> loadLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -89,6 +99,18 @@ class LioniaState extends ChangeNotifier {
       if (raw != null && raw.isNotEmpty) {
         final map = jsonDecode(raw) as Map<String, dynamic>;
         _applyStateMap(map);
+      }
+      if (_rememberMe) {
+        final rawSession = prefs.getString(_prefsSessionKey);
+        final rawKey = prefs.getString(_prefsCipherKey);
+        if (rawSession != null && rawSession.isNotEmpty && rawKey != null && rawKey.isNotEmpty) {
+          final sessMap = jsonDecode(rawSession) as Map<String, dynamic>;
+          final restored = CloudSession.fromJson(sessMap);
+          if (restored.userUuid.isNotEmpty && restored.accessToken.isNotEmpty) {
+            _session = restored;
+            _cipher = await E2ECipher.fromRawKeyBase64(rawKey);
+          }
+        }
       }
       processExpirations();
       processStoreResets();
@@ -209,6 +231,13 @@ class LioniaState extends ChangeNotifier {
       await prefs.setBool(_prefsRememberKey, rememberMe);
       await prefs.setString(_prefsUsernameKey, _savedUsername);
       await prefs.setString(_prefsDisplayNameKey, _displayName);
+      if (rememberMe) {
+        await prefs.setString(_prefsSessionKey, jsonEncode(session.toJson()));
+        await prefs.setString(_prefsCipherKey, await cipher.exportKeyBase64());
+      } else {
+        await prefs.remove(_prefsSessionKey);
+        await prefs.remove(_prefsCipherKey);
+      }
 
       final bundle = await svc.pullAll(session, cipher);
       final mergedCount = _mergeCloudBundle(bundle);
@@ -274,11 +303,40 @@ class LioniaState extends ChangeNotifier {
         'pulled': '$pulled',
         'pushed': '$pushed',
       });
+      _lastAutoSyncAt = DateTime.now();
       await _saveLocal();
     } finally {
       _syncing = false;
       notifyListeners();
     }
+  }
+
+  Future<bool> syncOnResume({bool force = false, DateTime? nowOverride}) async {
+    if (!isLoggedIn || !hasCipher || !AppConfig.isCloudConfigured || _syncing) {
+      return false;
+    }
+    final now = nowOverride ?? DateTime.now();
+    if (!force &&
+        _lastAutoSyncAt != null &&
+        now.difference(_lastAutoSyncAt!) < const Duration(seconds: 15)) {
+      return false;
+    }
+    _lastAutoSyncAt = now;
+    try {
+      await syncNow();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> syncOnPause() async {
+    _pushDebounce?.cancel();
+    if (!isLoggedIn || !hasCipher || !AppConfig.isCloudConfigured) return;
+    if (_syncing) return;
+    try {
+      await _pushInBackground();
+    } catch (_) {}
   }
 
   int _mergeCloudBundle(CloudPullBundle bundle) {
@@ -389,6 +447,12 @@ class LioniaState extends ChangeNotifier {
     _session = null;
     _cipher = null;
     _lastSyncMessage = null;
+    _lastAutoSyncAt = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefsSessionKey);
+      await prefs.remove(_prefsCipherKey);
+    } catch (_) {}
     notifyListeners();
   }
 

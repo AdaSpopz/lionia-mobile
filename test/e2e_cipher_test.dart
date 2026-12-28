@@ -26,6 +26,10 @@ void main() {
       () => cipher.decrypt(token, context: 'user-2:task:10'),
       throwsA(anything),
     );
+
+    final exported = await cipher.exportKeyBase64();
+    final restored = await E2ECipher.fromRawKeyBase64(exported);
+    expect(await restored.decrypt(token, context: 'user-1:task:10'), '{"title":"Treinar"}');
   });
 
   test('BackupCipher LIONIA_BK1 roundtrip and wrong password rejection', () async {
@@ -51,9 +55,9 @@ void main() {
   });
 
   test('UpdaterService SemVer comparison and AppConfig env', () {
-    expect(UpdaterService.isNewerVersion('1.1.1', '1.1.0'), isTrue);
-    expect(UpdaterService.isNewerVersion('1.1.1', '1.1.1'), isFalse);
-    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.1'), isFalse);
+    expect(UpdaterService.isNewerVersion('1.1.2', '1.1.1'), isTrue);
+    expect(UpdaterService.isNewerVersion('1.1.2', '1.1.2'), isFalse);
+    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.2'), isFalse);
     expect(AppConfig.envName, 'prod');
     expect(AppConfig.updateManifestUrl, endsWith('/updates/prod/version.json'));
   });

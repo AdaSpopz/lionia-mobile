@@ -117,4 +117,12 @@ void main() {
     expect(task2.weekdays, [2, 4]);
     expect(task2.category, 'Study');
   });
+
+  test('Auto-sync lifecycle helpers are safe when logged out', () async {
+    final state = LioniaState();
+    expect(await state.syncOnResume(), isFalse);
+    await state.syncOnPause();
+    await state.logout();
+    expect(state.isLoggedIn, isFalse);
+  });
 }
