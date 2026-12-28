@@ -5,7 +5,7 @@ import 'package:lionia_mobile/security/e2e_cipher.dart';
 import 'package:lionia_mobile/services/updater_service.dart';
 
 void main() {
-  test('E2ECipher enc2$ roundtrip and AAD context binding', () async {
+  test('E2ECipher enc2\$ roundtrip and AAD context binding', () async {
     final saltB64 = base64Url.encode(List<int>.filled(16, 7));
     final cipher = await E2ECipher.fromPassword(
       password: 'StrongPassword123',
