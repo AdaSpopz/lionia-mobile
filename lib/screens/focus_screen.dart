@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lionia_mobile/models/models.dart';
+import 'package:lionia_mobile/services/notification_service.dart';
 import 'package:lionia_mobile/state/lionia_state.dart';
 import 'package:lionia_mobile/theme/lionia_theme.dart';
 
@@ -20,6 +21,7 @@ class _FocusScreenState extends State<FocusScreen> {
   bool _running = false;
   bool _hasStarted = false;
   bool _autoCycle = false;
+  bool _soundEnabled = true;
   bool _fullscreen = false;
   String? _linkedTaskId;
   int _remainingSeconds = 25 * 60;
@@ -59,10 +61,20 @@ class _FocusScreenState extends State<FocusScreen> {
     });
   }
 
-  void _updateDurationMinutes(int delta) {
+  int _maxMinutesForMode(FocusModeType mode) {
+    switch (mode) {
+      case FocusModeType.focus:
+        return 180;
+      case FocusModeType.shortBreak:
+        return 60;
+      case FocusModeType.longBreak:
+        return 90;
+    }
+  }
+
+  void _setDurationMinutes(int value) {
     if (_running || _hasStarted) return;
-    final current = _minutesForMode(_mode);
-    final next = (current + delta).clamp(1, 180);
+    final next = value.clamp(1, _maxMinutesForMode(_mode));
     final cfg = widget.state.settings;
     final updated = switch (_mode) {
       FocusModeType.focus => cfg.copyWith(focusMinutes: next),
@@ -71,6 +83,10 @@ class _FocusScreenState extends State<FocusScreen> {
     };
     widget.state.updateSettings(updated);
     setState(() => _remainingSeconds = next * 60);
+  }
+
+  void _updateDurationMinutes(int delta) {
+    _setDurationMinutes(_minutesForMode(_mode) + delta);
   }
 
   void _updateFocusPoints(int delta) {
@@ -112,7 +128,16 @@ class _FocusScreenState extends State<FocusScreen> {
   void _onTimerFinished() {
     _timer?.cancel();
     HapticFeedback.heavyImpact();
-    SystemSound.play(SystemSoundType.alert);
+    final s = widget.state.strings;
+    if (_soundEnabled) {
+      SystemSound.play(SystemSoundType.alert);
+      unawaited(NotificationService.instance.playFocusAlertSound(
+        title: s.tr('focus_alert_title'),
+        body: _mode == FocusModeType.focus
+            ? s.tr('focus_done_msg', {'pts': '${widget.state.settings.focusPoints}'})
+            : s.tr('mode_focus'),
+      ));
+    }
 
     if (_mode == FocusModeType.focus) {
       final pts = widget.state.settings.focusPoints;
@@ -307,7 +332,7 @@ class _FocusScreenState extends State<FocusScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton.outlined(
-                      onPressed: _hasStarted ? null : () => _updateDurationMinutes(-5),
+                      onPressed: _hasStarted ? null : () => _updateDurationMinutes(-1),
                       icon: const Icon(Icons.remove),
                     ),
                     Padding(
@@ -318,10 +343,18 @@ class _FocusScreenState extends State<FocusScreen> {
                       ),
                     ),
                     IconButton.outlined(
-                      onPressed: _hasStarted ? null : () => _updateDurationMinutes(5),
+                      onPressed: _hasStarted ? null : () => _updateDurationMinutes(1),
                       icon: const Icon(Icons.add),
                     ),
                   ],
+                ),
+                Slider(
+                  value: _minutesForMode(_mode).toDouble(),
+                  min: 1,
+                  max: _maxMinutesForMode(_mode).toDouble(),
+                  divisions: _maxMinutesForMode(_mode) - 1,
+                  activeColor: p.gold,
+                  onChanged: _hasStarted ? null : (v) => _setDurationMinutes(v.round()),
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -396,6 +429,12 @@ class _FocusScreenState extends State<FocusScreen> {
                   value: _autoCycle,
                   onChanged: (v) => setState(() => _autoCycle = v),
                   title: Text(s.tr('auto_cycle')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                SwitchListTile(
+                  value: _soundEnabled,
+                  onChanged: (v) => setState(() => _soundEnabled = v),
+                  title: Text(s.tr('subtle_alarm_sound')),
                   contentPadding: EdgeInsets.zero,
                 ),
               ],

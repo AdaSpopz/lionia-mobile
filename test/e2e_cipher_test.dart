@@ -55,9 +55,9 @@ void main() {
   });
 
   test('UpdaterService SemVer comparison and AppConfig env', () {
-    expect(UpdaterService.isNewerVersion('1.1.7', '1.1.6'), isTrue);
-    expect(UpdaterService.isNewerVersion('1.1.7', '1.1.7'), isFalse);
-    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.7'), isFalse);
+    expect(UpdaterService.isNewerVersion('1.1.8', '1.1.7'), isTrue);
+    expect(UpdaterService.isNewerVersion('1.1.8', '1.1.8'), isFalse);
+    expect(UpdaterService.isNewerVersion('0.9.9', '1.1.8'), isFalse);
     expect(AppConfig.envName, 'prod');
     expect(
       AppConfig.updateManifestUrl,

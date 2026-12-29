@@ -5,6 +5,13 @@ All notable changes to **Lionia Mobile (Android)** will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.8] - 2026-12-28
+
+### Fixed
+- **Focus Pomodoro**: minute controls now step by 1 minute (`-1`/`+1` buttons and 1-minute slider) and play a subtle alarm sound (`NotificationService.playFocusAlertSound` + `SystemSound` + haptic) when a cycle completes, controlled by a "Som de alarme sutil" toggle (enabled by default).
+- **Store**: replaced overflowing header `Row` with a responsive `Wrap` and compact `+ Nova Recompensa` button so narrow Android screens never clip.
+- **Android Notifications**: created explicit high-importance notification channel (`lionia_reminders`), added `VIBRATE` and `RECEIVE_BOOT_COMPLETED` permissions in CI, requested `POST_NOTIFICATIONS` runtime permission on startup (`HomeShell`) and on-demand in `showNow`, added interval selector (`15`/`30`/`60`/`120` min) with in-app timer + `periodicallyShow`, and added SnackBar feedback in Settings.
+
 ## [1.1.7] - 2026-12-28
 
 ### Added

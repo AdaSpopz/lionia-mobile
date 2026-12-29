@@ -251,29 +251,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   SwitchListTile(
                     value: cfg.notifyEnabled,
                     onChanged: (v) async {
-                      if (v) await NotificationService.instance.requestPermission();
+                      if (v) {
+                        final ok = await NotificationService.instance.requestPermission();
+                        if (!ok && mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(s.tr('notify_denied'))),
+                          );
+                          return;
+                        }
+                      }
                       widget.state.updateSettings(cfg.copyWith(notifyEnabled: v));
                       setState(() {});
                     },
                     title: Text(s.tr('notify_enable')),
                     contentPadding: EdgeInsets.zero,
                   ),
+                  if (cfg.notifyEnabled) ...[
+                    DropdownButtonFormField<int>(
+                      value: const [15, 30, 60, 120].contains(cfg.notifyIntervalMinutes)
+                          ? cfg.notifyIntervalMinutes
+                          : 60,
+                      decoration: InputDecoration(labelText: s.tr('notify_interval')),
+                      items: const [
+                        DropdownMenuItem(value: 15, child: Text('15 min')),
+                        DropdownMenuItem(value: 30, child: Text('30 min')),
+                        DropdownMenuItem(value: 60, child: Text('60 min')),
+                        DropdownMenuItem(value: 120, child: Text('120 min')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) {
+                          widget.state.updateSettings(cfg.copyWith(notifyIntervalMinutes: v));
+                          setState(() {});
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () => NotificationService.instance.requestPermission(),
+                          onPressed: () async {
+                            final ok = await NotificationService.instance.requestPermission();
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(ok ? s.tr('notify_granted') : s.tr('notify_denied')),
+                                ),
+                              );
+                            }
+                          },
                           child: Text(s.tr('notify_permission_btn')),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton(
-                          onPressed: () => NotificationService.instance.showNow(
-                            id: 2001,
-                            title: s.tr('notify_test_title'),
-                            body: s.tr('notify_test_body'),
-                          ),
+                          onPressed: () async {
+                            final ok = await NotificationService.instance.showNow(
+                              id: 2001,
+                              title: s.tr('notify_test_title'),
+                              body: s.tr('notify_test_body'),
+                            );
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(ok ? s.tr('notify_sent') : s.tr('notify_denied')),
+                                ),
+                              );
+                            }
+                          },
                           child: Text(s.tr('notify_test_btn')),
                         ),
                       ),

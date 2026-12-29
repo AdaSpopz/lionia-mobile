@@ -7,6 +7,7 @@ import 'package:lionia_mobile/screens/schedule_screen.dart';
 import 'package:lionia_mobile/screens/settings_screen.dart';
 import 'package:lionia_mobile/screens/store_screen.dart';
 import 'package:lionia_mobile/screens/tasks_screen.dart';
+import 'package:lionia_mobile/services/notification_service.dart';
 import 'package:lionia_mobile/services/updater_service.dart';
 import 'package:lionia_mobile/state/lionia_state.dart';
 import 'package:lionia_mobile/theme/lionia_theme.dart';
@@ -29,6 +30,9 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     unawaited(_checkForUpdatesOnStartup());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(NotificationService.instance.requestPermission());
+    });
   }
 
   Future<void> _checkForUpdatesOnStartup() async {
